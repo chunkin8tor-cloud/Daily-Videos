@@ -120,13 +120,16 @@ def music(path, sr=44100):
     with wave.open(path, "wb") as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(sr); w.writeframes((out * 32767).astype("<i2").tobytes())
 
-if __name__ == "__main__":
-    if len(sys.argv) == 3:                    # preview: make_video.py out.png SECONDS
-        Image.fromarray(frame(float(sys.argv[2]), [text_layer(i) for i in range(len(SCENES))])).save(sys.argv[1]); sys.exit()
+def render(out):
     with tempfile.TemporaryDirectory() as d:
         total, step = DUR * FPS, 150
         jobs = [(a, min(total, a + step), f"{d}/{a:05d}.mp4") for a in range(0, total, step)]
         with Pool(os.cpu_count()) as p: parts = p.map(chunk, jobs, 1)
         open(f"{d}/l.txt", "w").write("".join(f"file '{x}'\n" for x in parts)); music(f"{d}/m.wav")
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", f"{d}/l.txt", "-i", f"{d}/m.wav",
-            "-c:v", "copy", "-af", "loudnorm=I=-16:TP=-1.5", "-ar", "44100", "-c:a", "aac", "-b:a", "192k", "-t", str(DUR), "-movflags", "+faststart", sys.argv[1]], check=True)
+            "-c:v", "copy", "-af", "loudnorm=I=-16:TP=-1.5", "-ar", "44100", "-c:a", "aac", "-b:a", "192k", "-t", str(DUR), "-movflags", "+faststart", out], check=True)
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3:                    # preview: make_video.py out.png SECONDS
+        Image.fromarray(frame(float(sys.argv[2]), [text_layer(i) for i in range(len(SCENES))])).save(sys.argv[1]); sys.exit()
+    render(sys.argv[1])

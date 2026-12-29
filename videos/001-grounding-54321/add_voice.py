@@ -1,6 +1,6 @@
 """Adds a spoken voiceover to a finished video, lowering the music under speech.
-Needs kokoro-onnx + ffmpeg. Usage: add_voice.py IN.mp4 OUT.mp4 VOICE MODEL_DIR"""
-import subprocess, sys, tempfile
+Needs kokoro-onnx + ffmpeg. Usage: add_voice.py IN.mp4 OUT.mp4 VOICE MODEL_DIR [LINES.json]"""
+import json, subprocess, sys, tempfile
 import numpy as np, soundfile as sf
 from kokoro_onnx import Kokoro
 # start second, latest end second, spoken line
@@ -14,7 +14,8 @@ LINES = [
  (49.4, 54, "Now, take a slow breath."),
  (54.2, 59.6, "Struggling? You don't have to face it alone. Talk to someone you trust, or a professional."),
 ]
-src, dst, voice, models = sys.argv[1:]
+src, dst, voice, models = sys.argv[1:5]
+if len(sys.argv) > 5: LINES = json.load(open(sys.argv[5]))
 k = Kokoro(f"{models}/kokoro.onnx", f"{models}/voices.bin")
 track = np.zeros(60 * 24000, np.float32)
 for start, end, text in LINES:
